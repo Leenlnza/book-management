@@ -17,58 +17,29 @@ async function connectToDatabase() {
 
 export async function POST(request: NextRequest) {
   try {
-    const formData = await request.formData()
-
+    const data = await request.json(); // สำหรับ JSON
     const bookData: any = {
-      title: formData.get("title") as string,
-      author: formData.get("author") as string,
-      category: formData.get("category") as string,
-      available: formData.get("available") === "true",
-      description: formData.get("description") as string,
+      title: data.title,
+      author: data.author,
+      category: data.category,
+      available: data.available === true,
+      description: data.description || "",
       createdAt: new Date(),
       updatedAt: new Date(),
     }
 
-    if (!bookData.available) {
-      const borrowedBy = formData.get("borrowedBy") as string
-      const borrowerPhone = formData.get("borrowerPhone") as string
-
-      if (borrowedBy) {
-        bookData.borrowedBy = borrowedBy
-        bookData.borrowedDate = new Date()
-        bookData.dueDate = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000) // 14 days from now
-      }
-
-      if (borrowerPhone) {
-        bookData.borrowerPhone = borrowerPhone
-      }
-    }
-
-    // Handle cover image if provided
-    const coverImageFile = formData.get("coverImage") as File
-    if (coverImageFile && coverImageFile.size > 0) {
-      bookData.coverImage = `/public/cover/${Date.now()}-${coverImageFile.name}`
-    }
-
-    // Validate required fields
     if (!bookData.title || !bookData.author || !bookData.category) {
-      return NextResponse.json({ error: "กรุณากรอกข้อมูลที่จำเป็น (ชื่อหนังสือ, ผู้แต่ง, หมวดหมู่)" }, { status: 400 })
+      return NextResponse.json({ error: "กรุณากรอกข้อมูลที่จำเป็น" }, { status: 400 })
     }
 
-    // Connect to MongoDB and insert the book
     const db = await connectToDatabase()
     const booksCollection = db.collection("books")
-
     const result = await booksCollection.insertOne(bookData)
 
-    return NextResponse.json({
-      success: true,
-      message: "เพิ่มหนังสือสำเร็จ",
-      bookId: result.insertedId,
-    })
+    return NextResponse.json({ success: true, bookId: result.insertedId })
   } catch (error) {
-    console.error("Error adding book:", error)
-    return NextResponse.json({ error: "เกิดข้อผิดพลาดในการเพิ่มหนังสือ" }, { status: 500 })
+    console.error(error)
+    return NextResponse.json({ error: "เกิดข้อผิดพลาด" }, { status: 500 })
   }
 }
 

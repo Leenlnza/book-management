@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เพิ่มหนังสือลงฐานข้อมูล</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f2f5;
+      min-height: 100vh;
+    }
+    
+    header {
+      background: linear-gradient(135deg, #2e7d32, #1b5e20);
+      color: white;
+      padding: 1.5rem;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+    
+    main {
+      max-width: 500px;
+      margin: 2rem auto;
+      background: white;
+      padding: 2rem;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      animation: slideUp 0.6s ease-out;
+    }
+    
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    label {
+      display: block;
+      margin-top: 1.2rem;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 0.5rem;
+    }
+    
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 0.8rem;
+      border-radius: 8px;
+      border: 2px solid #e0e0e0;
+      font-size: 1rem;
+      transition: border-color 0.3s;
+    }
+    
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #2e7d32;
+    }
+    
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+    
+    input[type="file"] {
+      width: 100%;
+      padding: 0.8rem;
+      border: 2px dashed #e0e0e0;
+      border-radius: 8px;
+      background: #fafafa;
+      cursor: pointer;
+      transition: border-color 0.3s;
+    }
+    
+    input[type="file"]:hover {
+      border-color: #2e7d32;
+    }
+    
+    .summary {
+      margin-top: 1.5rem;
+      padding: 1rem;
+      background: #e8f5e8;
+      border-radius: 8px;
+      font-weight: bold;
+      color: #2e7d32;
+      text-align: center;
+      font-size: 1.1rem;
+    }
+    
+    button {
+      margin-top: 2rem;
+      width: 100%;
+      padding: 1rem;
+      font-size: 1.1rem;
+      font-weight: 600;
+      background: linear-gradient(135deg, #2e7d32, #1b5e20);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transition: left 0.5s;
+    }
+    
+    button:hover::before {
+      left: 100%;
+    }
+    
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(46, 125, 50, 0.3);
+    }
+    
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+    
+    .loading {
+      display: none;
+      text-align: center;
+      margin-top: 1rem;
+      color: #666;
+    }
+    
+    .loading::after {
+      content: '';
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #f3f3f3;
+      border-top: 2px solid #2e7d32;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-left: 10px;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    #previewImage {
+      margin-top: 1rem;
+      max-width: 100%;
+      max-height: 200px;
+      border-radius: 8px;
+      display: none;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    
+    .back-btn {
+      position: absolute;
+      top: 1.5rem;
+      left: 1.5rem;
+      background: rgba(255,255,255,0.2);
+      color: white;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: background 0.3s;
+    }
+    
+    .back-btn:hover {
+      background: rgba(255,255,255,0.3);
+    }
+    
+    .required {
+      color: #e53935;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+  <header>
+    <a href="/" class="back-btn">← กลับหน้าแรก</a>
+    <h1>📚 เพิ่มหนังสือลงฐานข้อมูล</h1>
+  </header>
+
+  <main>
+    <form id="bookForm">
+      <!-- เปลี่ยนจากข้อมูลการสั่งปริ้นเป็นข้อมูลหนังสือ -->
+      <label for="title">ชื่อหนังสือ <span class="required">*</span></label>
+      <input type="text" id="title" required placeholder="กรอกชื่อหนังสือ" />
+      
+      <label for="author">ผู้แต่ง <span class="required">*</span></label>
+      <input type="text" id="author" required placeholder="กรอกชื่อผู้แต่ง" />
+      
+      <label for="isbn">ISBN</label>
+      <input type="text" id="isbn" placeholder="กรอกรหัส ISBN (ถ้ามี)" />
+      
+      <label for="category">หมวดหมู่ <span class="required">*</span></label>
+      <select id="category" required>
+        <option value="">-- เลือกหมวดหมู่ --</option>
+        <option value="นิยาย">นิยาย</option>
+        <option value="วิทยาศาสตร์">วิทยาศาสตร์</option>
+        <option value="ประวัติศาสตร์">ประวัติศาสตร์</option>
+        <option value="การศึกษา">การศึกษา</option>
+        <option value="ธุรกิจ">ธุรกิจ</option>
+        <option value="เทคโนโลยี">เทคโนโลยี</option>
+        <option value="ศิลปะ">ศิลปะ</option>
+        <option value="การพัฒนาตนเอง">การพัฒนาตนเอง</option>
+        <option value="อื่นๆ">อื่นๆ</option>
+      </select>
+      
+      <label for="publisher">สำนักพิมพ์</label>
+      <input type="text" id="publisher" placeholder="กรอกชื่อสำนักพิมพ์" />
+      
+      <label for="publishYear">ปีที่พิมพ์</label>
+      <input type="number" id="publishYear" min="1900" max="2025" placeholder="เช่น 2024" />
+      
+      <label for="price">ราคา (บาท) <span class="required">*</span></label>
+      <input type="number" id="price" min="0" step="0.01" required placeholder="กรอกราคาหนังสือ" />
+      
+      <label for="quantity">จำนวน <span class="required">*</span></label>
+      <input type="number" id="quantity" value="1" min="1" required />
+      
+      <label for="description">คำอธิบาย</label>
+      <textarea id="description" placeholder="กรอกคำอธิบายหรือเนื้อหาย่อของหนังสือ"></textarea>
+
+      <label for="coverImage">รูปปกหนังสือ</label>
+      <input type="file" id="coverImage" accept="image/*" />
+      <img id="previewImage" />
+
+      <div class="summary" id="bookSummary">พร้อมเพิ่มหนังสือลงฐานข้อมูล</div>
+      
+      <div class="loading" id="loading">กำลังบันทึกข้อมูล...</div>
+      
+      <button type="submit" id="submitBtn">📚 เพิ่มหนังสือ</button>
+    </form>
+  </main>
+
+  <script>
+    const form = document.getElementById('bookForm');
+    const coverImageInput = document.getElementById('coverImage');
+    const previewImage = document.getElementById('previewImage');
+    const loading = document.getElementById('loading');
+    const submitBtn = document.getElementById('submitBtn');
+    const bookSummary = document.getElementById('bookSummary');
+
+    coverImageInput.addEventListener('change', () => {
+      const file = coverImageInput.files[0];
+      if (file && file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          previewImage.src = e.target.result;
+          previewImage.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+      } else {
+        previewImage.style.display = 'none';
+      }
+    });
+
+    form.addEventListener('input', () => {
+      const title = document.getElementById('title').value;
+      const author = document.getElementById('author').value;
+      const price = document.getElementById('price').value;
+      const quantity = document.getElementById('quantity').value;
+
+      if (title && author && price && quantity) {
+        const totalValue = parseFloat(price) * parseInt(quantity);
+        bookSummary.innerHTML = `
+          <strong>${title}</strong><br>
+          ผู้แต่ง: ${author}<br>
+          จำนวน: ${quantity} เล่ม | มูลค่ารวม: ${totalValue.toLocaleString()} บาท
+        `;
+        bookSummary.style.background = '#e8f5e8';
+        bookSummary.style.color = '#2e7d32';
+      } else {
+        bookSummary.textContent = 'พร้อมเพิ่มหนังสือลงฐานข้อมูล';
+        bookSummary.style.background = '#f8f9fa';
+        bookSummary.style.color = '#666';
+      }
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const formData = new FormData();
+      formData.append('title', document.getElementById('title').value);
+      formData.append('author', document.getElementById('author').value);
+      formData.append('isbn', document.getElementById('isbn').value);
+      formData.append('category', document.getElementById('category').value);
+      formData.append('publisher', document.getElementById('publisher').value);
+      formData.append('publishYear', document.getElementById('publishYear').value);
+      formData.append('price', document.getElementById('price').value);
+      formData.append('quantity', document.getElementById('quantity').value);
+      formData.append('description', document.getElementById('description').value);
+      
+      if (coverImageInput.files[0]) {
+        formData.append('coverImage', coverImageInput.files[0]);
+      }
+
+      loading.style.display = 'block';
+      submitBtn.disabled = true;
+
+      try {
+        const response = await fetch('/api/books', {
+          method: 'POST',
+          body: formData
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+          await Swal.fire({
+            icon: 'success',
+            title: 'เพิ่มหนังสือสำเร็จ! 🎉',
+            html: `
+              <p>✅ บันทึกข้อมูลหนังสือลงฐานข้อมูลแล้ว</p>
+              <p><strong>ชื่อหนังสือ:</strong> ${document.getElementById('title').value}</p>
+              <p><strong>ผู้แต่ง:</strong> ${document.getElementById('author').value}</p>
+              <p><strong>จำนวน:</strong> ${document.getElementById('quantity').value} เล่ม</p>
+            `,
+            confirmButtonText: 'รับทราบ',
+            confirmButtonColor: '#2e7d32'
+          });
+          
+          form.reset();
+          previewImage.style.display = 'none';
+          bookSummary.textContent = 'พร้อมเพิ่มหนังสือลงฐานข้อมูล';
+          bookSummary.style.background = '#f8f9fa';
+          bookSummary.style.color = '#666';
+        } else {
+          throw new Error(result.error || 'เกิดข้อผิดพลาด');
+        }
+      } catch (error) {
+        await Swal.fire({
+          icon: 'error',
+          title: 'เกิดข้อผิดพลาด',
+          text: error.message,
+          confirmButtonText: 'ตกลง',
+          confirmButtonColor: '#e53935'
+        });
+      } finally {
+        loading.style.display = 'none';
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
